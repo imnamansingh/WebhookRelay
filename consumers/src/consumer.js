@@ -12,7 +12,10 @@ const TOPICS = {
 
 
 async function handleFailure(topic, partition, message, errorReason) {
-  const currentRetry = Number(message.headers?.['x-retry-count']?.toString() || 0);
+
+  const {key, headers} = message;
+
+  const currentRetry = Number(headers?.['x-retry-count']?.toString() || 0);
   const nextRetry = currentRetry + 1;
 
   const url = process.env.PRODUCER_URL;
@@ -21,8 +24,14 @@ async function handleFailure(topic, partition, message, errorReason) {
   if (nextRetry === 1) {
 
     const payload = {
+
       topicName: TOPICS.RETRY_10S,
+      key: key?.toString() ?? null,
+      headers: Object.fromEntries(
+        Object.entries(headers ?? {}).map(([name, value]) => [name, value?.toString() ?? ""])
+      ),
       webhook: JSON.parse(message.value.toString()).body
+      
     }
 
     const response = await fetch(url, {
@@ -46,8 +55,14 @@ async function handleFailure(topic, partition, message, errorReason) {
   if (nextRetry === 2) {
 
     const payload = {
+      
       topicName: TOPICS.RETRY_60S,
+      key: key?.toString() ?? null,
+      headers: Object.fromEntries(
+        Object.entries(headers ?? {}).map(([name, value]) => [name, value?.toString() ?? ""])
+      ),
       webhook: JSON.parse(message.value.toString()).body
+      
     }
 
     const response = await fetch(url, {
@@ -68,10 +83,20 @@ async function handleFailure(topic, partition, message, errorReason) {
   }
 
   // Persist to MongoDB Dead Letter Queue
+
+  const normalizedHeaders = Object.fromEntries(
+    Object.entries(headers ?? {}).map(([name, value]) => [
+      name,
+      value?.toString() ?? ""
+    ])
+  );
+  
   const saved = await DeadLetter.create({
     topic,
     partition,
     offset: message.offset,
+    key: key?.toString() ?? null,
+    headers: normalizedHeaders,
     payload: JSON.parse(message.value.toString()),
     errorReason,
   });

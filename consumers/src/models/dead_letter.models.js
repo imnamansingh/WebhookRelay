@@ -4,7 +4,9 @@ const deadLetterSchema = new mongoose.Schema({
     topic: String,
     partition: Number,
     offset: String,
-    payload: Object,
+    key: String,
+    headers: mongoose.Schema.Types.Mixed,
+    payload: mongoose.Schema.Types.Mixed,
     errorReason: String,
     failedAt: { type: Date, default: Date.now },
 })

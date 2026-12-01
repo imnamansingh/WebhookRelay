@@ -56,8 +56,8 @@ connectProducer()
         void shutdown("SIGINT");
     })
 })
-.catch((error) => {
+.catch( async (error) => {
     console.log("server error: ", error)
     process.exitCode = 1;
-    void shutdown("SIGINT");
+    await shutdown("SIGINT");
 })
